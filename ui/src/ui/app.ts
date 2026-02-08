@@ -29,6 +29,7 @@ import type {
   NostrProfile,
 } from "./types.ts";
 import type { NostrProfileFormState } from "./views/channels.nostr-profile-form.ts";
+import type { SimplexControlState } from "./views/channels.simplex-control-state.ts";
 import {
   handleChannelConfigReload as handleChannelConfigReloadInternal,
   handleChannelConfigSave as handleChannelConfigSaveInternal,
@@ -41,7 +42,6 @@ import {
   handleSimplexAddressShowOrCreate as handleSimplexAddressShowOrCreateInternal,
   handleSimplexInviteCreate as handleSimplexInviteCreateInternal,
   handleSimplexInviteRevoke as handleSimplexInviteRevokeInternal,
-  type SimplexControlAccountState,
   type SimplexInviteMode,
   handleWhatsAppLogout as handleWhatsAppLogoutInternal,
   handleWhatsAppStart as handleWhatsAppStartInternal,
@@ -198,7 +198,7 @@ export class OpenClawApp extends LitElement {
   @state() whatsappBusy = false;
   @state() nostrProfileFormState: NostrProfileFormState | null = null;
   @state() nostrProfileAccountId: string | null = null;
-  @state() simplexControlByAccount: Record<string, SimplexControlAccountState> = {};
+  @state() simplexControlByAccount: Record<string, SimplexControlState> = {};
 
   @state() presenceLoading = false;
   @state() presenceEntries: PresenceEntry[] = [];
