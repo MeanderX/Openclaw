@@ -117,4 +117,56 @@ describe("persistSessionUsageUpdate", () => {
     expect(stored[sessionKey].totalTokens).toBe(250_000);
     expect(stored[sessionKey].totalTokensFresh).toBe(true);
   });
+
+  it("persists resolvedModel when provided", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-usage-"));
+    const storePath = path.join(tmp, "sessions.json");
+    const sessionKey = "main";
+    await seedSessionStore({
+      storePath,
+      sessionKey,
+      entry: { sessionId: "s1", updatedAt: Date.now() },
+    });
+
+    await persistSessionUsageUpdate({
+      storePath,
+      sessionKey,
+      usage: { input: 10_000, output: 1_000, total: 11_000 },
+      lastCallUsage: { input: 10_000, output: 1_000, total: 11_000 },
+      modelUsed: "openrouter/auto",
+      providerUsed: "openrouter",
+      resolvedModel: "anthropic/claude-haiku-4.5",
+      contextTokensUsed: 200_000,
+    });
+
+    const stored = JSON.parse(await fs.readFile(storePath, "utf-8"));
+    expect(stored[sessionKey].model).toBe("openrouter/auto");
+    expect(stored[sessionKey].resolvedModel).toBe("anthropic/claude-haiku-4.5");
+  });
+
+  it("preserves existing resolvedModel when not provided in update", async () => {
+    const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "openclaw-usage-"));
+    const storePath = path.join(tmp, "sessions.json");
+    const sessionKey = "main";
+    await seedSessionStore({
+      storePath,
+      sessionKey,
+      entry: {
+        sessionId: "s1",
+        updatedAt: Date.now(),
+        resolvedModel: "anthropic/claude-sonnet-4.5",
+      },
+    });
+
+    await persistSessionUsageUpdate({
+      storePath,
+      sessionKey,
+      usage: { input: 10_000, output: 1_000, total: 11_000 },
+      lastCallUsage: { input: 10_000, output: 1_000, total: 11_000 },
+      contextTokensUsed: 200_000,
+    });
+
+    const stored = JSON.parse(await fs.readFile(storePath, "utf-8"));
+    expect(stored[sessionKey].resolvedModel).toBe("anthropic/claude-sonnet-4.5");
+  });
 });
