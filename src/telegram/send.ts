@@ -346,6 +346,24 @@ export async function sendMessageTelegram(
         baseParams.link_preview_options = linkPreviewOptions;
       }
       const hasBaseParams = Object.keys(baseParams).length > 0;
+      if (!htmlText.trim() && rawText.trim()) {
+        if (opts.verbose) {
+          console.warn("telegram formatter returned empty HTML, retrying as plain text");
+        }
+        const fallback = fallbackText ?? rawText;
+        const plainParams = hasBaseParams
+          ? (baseParams as Parameters<typeof api.sendMessage>[2])
+          : undefined;
+        return await requestWithDiag(
+          () =>
+            plainParams
+              ? api.sendMessage(chatId, fallback, plainParams)
+              : api.sendMessage(chatId, fallback),
+          `${label}-plain-empty`,
+        ).catch((err) => {
+          throw wrapChatNotFound(err);
+        });
+      }
       const sendParams = {
         parse_mode: "HTML" as const,
         ...baseParams,
