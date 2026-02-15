@@ -1,4 +1,5 @@
 import type { OpenClawConfig } from "../../config/config.js";
+import type { SessionStatusFields } from "../../config/sessions.js";
 import { callGateway } from "../../gateway/call.js";
 import {
   isAcpSessionKey,
@@ -20,7 +21,7 @@ export type SessionListDeliveryContext = {
   accountId?: string;
 };
 
-export type SessionListRow = {
+export type SessionListRow = Partial<SessionStatusFields> & {
   key: string;
   kind: SessionKind;
   channel: string;
@@ -30,12 +31,6 @@ export type SessionListRow = {
   updatedAt?: number | null;
   sessionId?: string;
   model?: string;
-  contextTokens?: number | null;
-  totalTokens?: number | null;
-  thinkingLevel?: string;
-  verboseLevel?: string;
-  systemSent?: boolean;
-  abortedLastRun?: boolean;
   sendPolicy?: string;
   lastChannel?: string;
   lastTo?: string;
