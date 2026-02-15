@@ -2091,6 +2091,7 @@ public struct CronJob: Codable, Sendable {
     public let createdatms: Int
     public let updatedatms: Int
     public let schedule: AnyCodable
+    public let schedules: [AnyCodable]?
     public let sessiontarget: AnyCodable
     public let wakemode: AnyCodable
     public let payload: AnyCodable
@@ -2107,6 +2108,7 @@ public struct CronJob: Codable, Sendable {
         createdatms: Int,
         updatedatms: Int,
         schedule: AnyCodable,
+        schedules: [AnyCodable]?,
         sessiontarget: AnyCodable,
         wakemode: AnyCodable,
         payload: AnyCodable,
@@ -2122,6 +2124,7 @@ public struct CronJob: Codable, Sendable {
         self.createdatms = createdatms
         self.updatedatms = updatedatms
         self.schedule = schedule
+        self.schedules = schedules
         self.sessiontarget = sessiontarget
         self.wakemode = wakemode
         self.payload = payload
@@ -2138,6 +2141,7 @@ public struct CronJob: Codable, Sendable {
         case createdatms = "createdAtMs"
         case updatedatms = "updatedAtMs"
         case schedule
+        case schedules
         case sessiontarget = "sessionTarget"
         case wakemode = "wakeMode"
         case payload
@@ -2160,55 +2164,6 @@ public struct CronListParams: Codable, Sendable {
 }
 
 public struct CronStatusParams: Codable, Sendable {
-}
-
-public struct CronAddParams: Codable, Sendable {
-    public let name: String
-    public let agentid: AnyCodable?
-    public let description: String?
-    public let enabled: Bool?
-    public let deleteafterrun: Bool?
-    public let schedule: AnyCodable
-    public let sessiontarget: AnyCodable
-    public let wakemode: AnyCodable
-    public let payload: AnyCodable
-    public let delivery: [String: AnyCodable]?
-
-    public init(
-        name: String,
-        agentid: AnyCodable?,
-        description: String?,
-        enabled: Bool?,
-        deleteafterrun: Bool?,
-        schedule: AnyCodable,
-        sessiontarget: AnyCodable,
-        wakemode: AnyCodable,
-        payload: AnyCodable,
-        delivery: [String: AnyCodable]?
-    ) {
-        self.name = name
-        self.agentid = agentid
-        self.description = description
-        self.enabled = enabled
-        self.deleteafterrun = deleteafterrun
-        self.schedule = schedule
-        self.sessiontarget = sessiontarget
-        self.wakemode = wakemode
-        self.payload = payload
-        self.delivery = delivery
-    }
-    private enum CodingKeys: String, CodingKey {
-        case name
-        case agentid = "agentId"
-        case description
-        case enabled
-        case deleteafterrun = "deleteAfterRun"
-        case schedule
-        case sessiontarget = "sessionTarget"
-        case wakemode = "wakeMode"
-        case payload
-        case delivery
-    }
 }
 
 public struct CronRunLogEntry: Codable, Sendable {
