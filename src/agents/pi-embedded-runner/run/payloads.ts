@@ -49,6 +49,17 @@ function shouldShowToolErrorWarning(params: {
   hasUserFacingReply: boolean;
   suppressToolErrors: boolean;
 }): boolean {
+  // When the assistant already composed a user-facing reply it has
+  // acknowledged the tool failure in its response.  Surfacing the raw
+  // error separately creates duplicate / noisy messages — especially on
+  // messaging channels (Telegram, WhatsApp, Discord) where every payload
+  // becomes a distinct chat bubble.  See #9651.
+  if (params.hasUserFacingReply) {
+    return false;
+  }
+  // No user-facing reply exists — the tool error is the *only* signal.
+  // Always surface mutating-tool failures so callers know the action did
+  // not complete (e.g. a failed `write` or `message send`).
   const isMutatingToolError =
     params.lastToolError.mutatingAction ?? isLikelyMutatingToolName(params.lastToolError.toolName);
   if (isMutatingToolError) {
@@ -57,7 +68,7 @@ function shouldShowToolErrorWarning(params: {
   if (params.suppressToolErrors) {
     return false;
   }
-  return !params.hasUserFacingReply && !isRecoverableToolError(params.lastToolError.error);
+  return !isRecoverableToolError(params.lastToolError.error);
 }
 
 export function buildEmbeddedRunPayloads(params: {
