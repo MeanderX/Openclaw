@@ -156,6 +156,25 @@ export const agentHandlers: GatewayRequestHandlers = {
     // See: https://github.com/moltbot/moltbot/issues/3658
     message = injectTimestamp(message, timestampOptsFromConfig(cfg));
 
+    // RFC-A2A-RESPONSE-ROUTING: Parse skill_invocation for A2A response routing.
+    // Extract correlationId, returnTo from skill_invocation messages to route
+    // responses back to the caller session.
+    let skillInvocationCorrelationId: string | undefined;
+    let skillInvocationReturnTo: string | undefined;
+    try {
+      const parsed = JSON.parse(message);
+      if (parsed?.kind === "skill_invocation") {
+        if (typeof parsed.correlationId === "string" && parsed.correlationId.trim()) {
+          skillInvocationCorrelationId = parsed.correlationId.trim();
+        }
+        if (typeof parsed.returnTo === "string" && parsed.returnTo.trim()) {
+          skillInvocationReturnTo = parsed.returnTo.trim();
+        }
+      }
+    } catch {
+      // Not JSON or not skill_invocation - ignore
+    }
+
     const isKnownGatewayChannel = (value: string): boolean => isGatewayMessageChannel(value);
     const channelHints = [request.channel, request.replyChannel]
       .filter((value): value is string => typeof value === "string")
@@ -456,6 +475,38 @@ export const agentHandlers: GatewayRequestHandlers = {
           ok: true,
           payload,
         });
+
+        // RFC-A2A-RESPONSE-ROUTING: Route response to returnTo session if this was a skill_invocation.
+        // This enables agent_call responses to flow back to the caller session via the gateway
+        // instead of going to a delivery channel.
+        if (skillInvocationReturnTo && skillInvocationCorrelationId) {
+          const payloads = result?.payloads ?? [];
+          const textContent = payloads
+            .map((p: { text?: string }) => p.text)
+            .filter(Boolean)
+            .join("\n");
+          const skillResponse = {
+            kind: "skill_response",
+            correlationId: skillInvocationCorrelationId,
+            output: textContent || result,
+            confidence: 0.5, // Default confidence; agents should output structured JSON with confidence
+            status: "completed" as const,
+            timestamp: Date.now(),
+          };
+
+          // Store in the global responses map keyed by correlationId for later retrieval
+          context.skillResponses.set(skillInvocationCorrelationId, skillResponse);
+
+          // Store in session-scoped map for efficient session-level queries
+          const sessionResponses =
+            context.skillResponsesBySession.get(skillInvocationReturnTo) ?? [];
+          sessionResponses.push(skillResponse);
+          context.skillResponsesBySession.set(skillInvocationReturnTo, sessionResponses);
+
+          // Deliver to the returnTo session via gateway node messaging
+          context.nodeSendToSession(skillInvocationReturnTo, "skill_response", skillResponse);
+        }
+
         // Send a second res frame (same id) so TS clients with expectFinal can wait.
         // Swift clients will typically treat the first res as the result and ignore this.
         respond(true, payload, undefined, { runId });
@@ -473,6 +524,29 @@ export const agentHandlers: GatewayRequestHandlers = {
           payload,
           error,
         });
+
+        // RFC-A2A-RESPONSE-ROUTING: Route error to returnTo session if this was a skill_invocation.
+        if (skillInvocationReturnTo && skillInvocationCorrelationId) {
+          const skillResponse = {
+            kind: "skill_response",
+            correlationId: skillInvocationCorrelationId,
+            error: String(err),
+            status: "error" as const,
+            timestamp: Date.now(),
+          };
+
+          // Store in the global responses map keyed by correlationId for later retrieval
+          context.skillResponses.set(skillInvocationCorrelationId, skillResponse);
+
+          // Store in session-scoped map for efficient session-level queries
+          const sessionResponses =
+            context.skillResponsesBySession.get(skillInvocationReturnTo) ?? [];
+          sessionResponses.push(skillResponse);
+          context.skillResponsesBySession.set(skillInvocationReturnTo, sessionResponses);
+
+          context.nodeSendToSession(skillInvocationReturnTo, "skill_response", skillResponse);
+        }
+
         respond(false, payload, error, {
           runId,
           error: formatForLog(err),
