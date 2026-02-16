@@ -25,6 +25,7 @@ import { getAgentScopedMediaLocalRoots } from "../media/local-roots.js";
 import { deliverReplies } from "./bot/delivery.js";
 import { resolveTelegramDraftStreamingChunking } from "./draft-chunking.js";
 import { createTelegramDraftStream } from "./draft-stream.js";
+import { renderTelegramHtmlText } from "./format.js";
 import { editMessageTelegram } from "./send.js";
 import { cacheSticker, describeStickerImage } from "./sticker-cache.js";
 
@@ -271,6 +272,23 @@ export const dispatchTelegramMessage = async ({
             if (!hasMedia && payload.text && typeof previewMessageId === "number") {
               const canFinalizeViaPreviewEdit = payload.text.length <= draftMaxChars;
               if (canFinalizeViaPreviewEdit) {
+                const previewAppliedText = draftStream?.lastAppliedText();
+                const finalText = payload.text.trimEnd();
+                const hasFinalEditMutation =
+                  previewButtons !== undefined || telegramCfg.linkPreview === false;
+                const needsFormattingPass =
+                  renderTelegramHtmlText(payload.text, { tableMode }) !== payload.text;
+                if (
+                  previewAppliedText === finalText &&
+                  !hasFinalEditMutation &&
+                  !needsFormattingPass
+                ) {
+                  draftStream?.stop();
+                  draftStoppedForPreviewEdit = true;
+                  finalizedViaPreviewMessage = true;
+                  deliveryState.delivered = true;
+                  return;
+                }
                 draftStream?.stop();
                 draftStoppedForPreviewEdit = true;
                 try {
