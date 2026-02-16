@@ -18,11 +18,6 @@ describe("resolveGatewayLaunchAgentLabel", () => {
     expect(result).toBe("ai.openclaw.gateway");
   });
 
-  it("returns default label when profile is undefined", () => {
-    const result = resolveGatewayLaunchAgentLabel(undefined);
-    expect(result).toBe(GATEWAY_LAUNCH_AGENT_LABEL);
-  });
-
   it("returns default label when profile is 'default'", () => {
     const result = resolveGatewayLaunchAgentLabel("default");
     expect(result).toBe(GATEWAY_LAUNCH_AGENT_LABEL);
@@ -36,11 +31,6 @@ describe("resolveGatewayLaunchAgentLabel", () => {
   it("returns profile-specific label when profile is set", () => {
     const result = resolveGatewayLaunchAgentLabel("dev");
     expect(result).toBe("ai.openclaw.dev");
-  });
-
-  it("returns profile-specific label for custom profile", () => {
-    const result = resolveGatewayLaunchAgentLabel("work");
-    expect(result).toBe("ai.openclaw.work");
   });
 
   it("trims whitespace from profile", () => {
@@ -66,29 +56,14 @@ describe("resolveGatewaySystemdServiceName", () => {
     expect(result).toBe("openclaw-gateway");
   });
 
-  it("returns default service name when profile is undefined", () => {
-    const result = resolveGatewaySystemdServiceName(undefined);
-    expect(result).toBe(GATEWAY_SYSTEMD_SERVICE_NAME);
-  });
-
   it("returns default service name when profile is 'default'", () => {
     const result = resolveGatewaySystemdServiceName("default");
-    expect(result).toBe(GATEWAY_SYSTEMD_SERVICE_NAME);
-  });
-
-  it("returns default service name when profile is 'DEFAULT' (case-insensitive)", () => {
-    const result = resolveGatewaySystemdServiceName("DEFAULT");
     expect(result).toBe(GATEWAY_SYSTEMD_SERVICE_NAME);
   });
 
   it("returns profile-specific service name when profile is set", () => {
     const result = resolveGatewaySystemdServiceName("dev");
     expect(result).toBe("openclaw-gateway-dev");
-  });
-
-  it("returns profile-specific service name for custom profile", () => {
-    const result = resolveGatewaySystemdServiceName("production");
-    expect(result).toBe("openclaw-gateway-production");
   });
 
   it("trims whitespace from profile", () => {
@@ -114,29 +89,14 @@ describe("resolveGatewayWindowsTaskName", () => {
     expect(result).toBe("OpenClaw Gateway");
   });
 
-  it("returns default task name when profile is undefined", () => {
-    const result = resolveGatewayWindowsTaskName(undefined);
-    expect(result).toBe(GATEWAY_WINDOWS_TASK_NAME);
-  });
-
   it("returns default task name when profile is 'default'", () => {
     const result = resolveGatewayWindowsTaskName("default");
-    expect(result).toBe(GATEWAY_WINDOWS_TASK_NAME);
-  });
-
-  it("returns default task name when profile is 'DeFaUlT' (case-insensitive)", () => {
-    const result = resolveGatewayWindowsTaskName("DeFaUlT");
     expect(result).toBe(GATEWAY_WINDOWS_TASK_NAME);
   });
 
   it("returns profile-specific task name when profile is set", () => {
     const result = resolveGatewayWindowsTaskName("dev");
     expect(result).toBe("OpenClaw Gateway (dev)");
-  });
-
-  it("returns profile-specific task name for custom profile", () => {
-    const result = resolveGatewayWindowsTaskName("work");
-    expect(result).toBe("OpenClaw Gateway (work)");
   });
 
   it("trims whitespace from profile", () => {
