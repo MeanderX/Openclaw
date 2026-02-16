@@ -31,6 +31,17 @@ function redactWebhookUrl(url: string): string {
   }
 }
 
+function resolveCronWebhookTarget(params: {
+  delivery?: { mode?: string; to?: string };
+}): string | null {
+  const mode = params.delivery?.mode?.trim().toLowerCase();
+  if (mode === "webhook") {
+    const url = params.delivery?.to?.trim();
+    return url ? url : null;
+  }
+  return null;
+}
+
 export function buildGatewayCronService(params: {
   cfg: ReturnType<typeof loadConfig>;
   deps: CliDeps;
@@ -104,10 +115,15 @@ export function buildGatewayCronService(params: {
     onEvent: (evt) => {
       params.broadcast("cron", evt, { dropIfSlow: true });
       if (evt.action === "finished") {
-        const webhookUrl = params.cfg.cron?.webhook?.trim();
         const webhookToken = params.cfg.cron?.webhookToken?.trim();
         const job = cron.getJob(evt.jobId);
-        if (webhookUrl && evt.summary && job?.notify === true) {
+        const webhookUrl = resolveCronWebhookTarget({
+          delivery:
+            job?.delivery && typeof job.delivery.mode === "string"
+              ? { mode: job.delivery.mode, to: job.delivery.to }
+              : undefined,
+        });
+        if (webhookUrl && evt.summary) {
           const headers: Record<string, string> = {
             "Content-Type": "application/json",
           };

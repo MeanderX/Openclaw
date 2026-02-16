@@ -2,7 +2,7 @@ export type CronConfig = {
   enabled?: boolean;
   store?: string;
   maxConcurrentRuns?: number;
-  webhook?: string;
+  /** Bearer token for cron webhook POST delivery. */
   webhookToken?: string;
   /**
    * How long to retain completed cron run sessions before automatic pruning.
