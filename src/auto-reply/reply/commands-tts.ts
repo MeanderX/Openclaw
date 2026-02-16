@@ -94,7 +94,7 @@ export const handleTtsCommands: CommandHandler = async (params, allowTextCommand
     return { shouldContinue: false, reply: ttsUsage() };
   }
 
-  if (action === t("auto_reply.tts.summary_enabled")) {
+  if (action === "on") {
     setTtsEnabled(prefsPath, true);
     return { shouldContinue: false, reply: { text: t("auto_reply.tts.enabled") } };
   }
@@ -235,17 +235,14 @@ export const handleTtsCommands: CommandHandler = async (params, allowTextCommand
       };
     }
     const requested = args.trim().toLowerCase();
-    if (requested !== t("auto_reply.tts.summary_enabled") && requested !== "off") {
+    if (requested !== "on" && requested !== "off") {
       return { shouldContinue: false, reply: ttsUsage() };
     }
-    setSummarizationEnabled(prefsPath, requested === t("auto_reply.tts.summary_enabled"));
+    setSummarizationEnabled(prefsPath, requested === "on");
     return {
       shouldContinue: false,
       reply: {
-        text:
-          requested === t("auto_reply.tts.summary_enabled")
-            ? "✅ TTS auto-summary enabled."
-            : "❌ TTS auto-summary disabled.",
+        text: requested === "on" ? "✅ TTS auto-summary enabled." : "❌ TTS auto-summary disabled.",
       },
     };
   }

@@ -35,22 +35,22 @@ function resolveEveryAnchorMs(params: {
 export function assertSupportedJobSpec(job: Pick<CronJob, "sessionTarget" | "payload">) {
   if (
     job.sessionTarget === "main" &&
-    job.payload.kind !== t("cron.main_jobs_require_system_event")
+    job.payload.kind !== "systemEvent"
   ) {
-    throw new Error('main cron jobs require payload.kind=t("cron.main_jobs_require_system_event")');
+    throw new Error(t("cron.main_jobs_require_system_event"));
   }
   if (
-    job.sessionTarget === t("cron.delivery_config_isolated_only") &&
-    job.payload.kind !== t("cron.isolated_jobs_require_agent_turn")
+    job.sessionTarget === "isolated" &&
+    job.payload.kind !== "agentTurn"
   ) {
-    throw new Error(
-      'isolated cron jobs require payload.kind=t("cron.isolated_jobs_require_agent_turn")',
-    );
+    throw new Error(t("cron.isolated_jobs_require_agent_turn"));
+  }
+}
   }
 }
 
 function assertDeliverySupport(job: Pick<CronJob, "sessionTarget" | "delivery">) {
-  if (job.delivery && job.sessionTarget !== t("cron.delivery_config_isolated_only")) {
+  if (job.delivery && job.sessionTarget !== "isolated") {
     throw new Error(
       'cron delivery config is only supported for sessionTarget=t("cron.delivery_config_isolated_only")',
     );
@@ -316,13 +316,13 @@ export function applyJobPatch(job: CronJob, patch: CronJobPatch) {
   if (patch.payload) {
     job.payload = mergeCronPayload(job.payload, patch.payload);
   }
-  if (!patch.delivery && patch.payload?.kind === t("cron.isolated_jobs_require_agent_turn")) {
+  if (!patch.delivery && patch.payload?.kind === "agentTurn") {
     // Back-compat: legacy clients still update delivery via payload fields.
     const legacyDeliveryPatch = buildLegacyDeliveryPatch(patch.payload);
     if (
       legacyDeliveryPatch &&
-      job.sessionTarget === t("cron.delivery_config_isolated_only") &&
-      job.payload.kind === t("cron.isolated_jobs_require_agent_turn")
+      job.sessionTarget === "isolated" &&
+      job.payload.kind === "agentTurn"
     ) {
       job.delivery = mergeCronDelivery(job.delivery, legacyDeliveryPatch);
     }
@@ -348,15 +348,15 @@ function mergeCronPayload(existing: CronPayload, patch: CronPayloadPatch): CronP
     return buildPayloadFromPatch(patch);
   }
 
-  if (patch.kind === t("cron.main_jobs_require_system_event")) {
-    if (existing.kind !== t("cron.main_jobs_require_system_event")) {
+  if (patch.kind === "systemEvent") {
+    if (existing.kind !== "systemEvent") {
       return buildPayloadFromPatch(patch);
     }
     const text = typeof patch.text === "string" ? patch.text : existing.text;
     return { kind: t("cron.main_jobs_require_system_event"), text };
   }
 
-  if (existing.kind !== t("cron.isolated_jobs_require_agent_turn")) {
+  if (existing.kind !== "agentTurn") {
     return buildPayloadFromPatch(patch);
   }
 
@@ -433,7 +433,7 @@ function buildLegacyDeliveryPatch(
 }
 
 function buildPayloadFromPatch(patch: CronPayloadPatch): CronPayload {
-  if (patch.kind === t("cron.main_jobs_require_system_event")) {
+  if (patch.kind === "systemEvent") {
     if (typeof patch.text !== "string" || patch.text.length === 0) {
       throw new Error(
         'cron.update payload.kind=t("cron.main_jobs_require_system_event") requires text',
@@ -505,7 +505,7 @@ export function isJobDue(job: CronJob, nowMs: number, opts: { forced: boolean })
 }
 
 export function resolveJobPayloadTextForMain(job: CronJob): string | undefined {
-  if (job.payload.kind !== t("cron.main_jobs_require_system_event")) {
+  if (job.payload.kind !== "systemEvent") {
     return undefined;
   }
   const text = normalizePayloadToSystemText(job.payload);
