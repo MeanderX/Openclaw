@@ -216,6 +216,11 @@ const FIELD_LABELS: Record<string, string> = {
   "nodeHost.browserProxy.allowProfiles": "Node Browser Proxy Allowed Profiles",
   "skills.load.watch": "Watch Skills",
   "skills.load.watchDebounceMs": "Skills Watch Debounce (ms)",
+  "skills.limits.maxCandidatesPerRoot": "Skills Max Candidates per Root",
+  "skills.limits.maxSkillsLoadedPerSource": "Skills Max Loaded per Source",
+  "skills.limits.maxSkillsInPrompt": "Skills Max In Prompt",
+  "skills.limits.maxSkillsPromptChars": "Skills Prompt Max Chars",
+  "skills.limits.maxSkillFileBytes": "Skills Max SKILL.md Bytes",
   "agents.defaults.workspace": "Workspace",
   "agents.defaults.repoRoot": "Repo Root",
   "agents.defaults.bootstrapMaxChars": "Bootstrap Max Chars",
@@ -407,6 +412,16 @@ const FIELD_HELP: Record<string, string> = {
     "Optional allowlist of skills for this agent (omit = all skills; empty = no skills).",
   "agents.list[].skills":
     "Optional allowlist of skills for this agent (omit = all skills; empty = no skills).",
+  "skills.limits.maxCandidatesPerRoot":
+    "Safety guardrail. If a skills root has more than this many child directories, OpenClaw will treat it as suspicious and avoid scanning everything.",
+  "skills.limits.maxSkillsLoadedPerSource":
+    "Safety guardrail. Caps how many skills can be loaded from each skills source (bundled/managed/workspace/extra).",
+  "skills.limits.maxSkillsInPrompt":
+    "Safety guardrail. Caps how many skills can be included in the model-facing skills prompt.",
+  "skills.limits.maxSkillsPromptChars":
+    "Safety guardrail. Caps the character length of the model-facing skills prompt block.",
+  "skills.limits.maxSkillFileBytes":
+    "Safety guardrail. Skip skills whose SKILL.md file exceeds this size (bytes).",
   "agents.list[].identity.avatar":
     "Avatar image path (relative to the agent workspace only) or a remote URL/data URL.",
   "discovery.mdns.mode":
