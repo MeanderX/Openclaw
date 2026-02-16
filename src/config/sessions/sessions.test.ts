@@ -174,6 +174,53 @@ describe("session path safety", () => {
     expect(resolved).toBe(path.resolve(opsSessionFile));
   });
 
+  it("accepts absolute workspace-relative sessionFile with UUID basename", () => {
+    const sessionsDir = "/home/user/.openclaw/agents/main/sessions";
+    const workspaceFile = "/home/user/workspace/a1b2c3d4-e5f6-7890-abcd-ef1234567890.jsonl";
+
+    const resolved = resolveSessionFilePath(
+      "sess-1",
+      { sessionFile: workspaceFile },
+      { sessionsDir },
+    );
+
+    expect(resolved).toBe(path.resolve(workspaceFile));
+  });
+
+  it("accepts absolute workspace-relative sessionFile with timestamp prefix", () => {
+    const sessionsDir = "/home/user/.openclaw/agents/main/sessions";
+    const workspaceFile =
+      "/home/user/workspace/20260216_a1b2c3d4-e5f6-7890-abcd-ef1234567890.jsonl";
+
+    const resolved = resolveSessionFilePath(
+      "sess-1",
+      { sessionFile: workspaceFile },
+      { sessionsDir },
+    );
+
+    expect(resolved).toBe(path.resolve(workspaceFile));
+  });
+
+  it("still rejects absolute paths outside sessions dir without UUID basename", () => {
+    const sessionsDir = "/home/user/.openclaw/agents/main/sessions";
+
+    expect(() =>
+      resolveSessionFilePath("sess-1", { sessionFile: "/etc/passwd" }, { sessionsDir }),
+    ).toThrow(/within sessions directory/);
+  });
+
+  it("still rejects absolute non-jsonl paths with UUID basename", () => {
+    const sessionsDir = "/home/user/.openclaw/agents/main/sessions";
+
+    expect(() =>
+      resolveSessionFilePath(
+        "sess-1",
+        { sessionFile: "/tmp/a1b2c3d4-e5f6-7890-abcd-ef1234567890.txt" },
+        { sessionsDir },
+      ),
+    ).toThrow(/within sessions directory/);
+  });
+
   it("uses agent sessions dir fallback for transcript path", () => {
     const resolved = resolveSessionTranscriptPath("sess-1", "main");
     expect(resolved.endsWith(path.join("agents", "main", "sessions", "sess-1.jsonl"))).toBe(true);
