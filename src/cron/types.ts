@@ -21,6 +21,29 @@ export type CronDelivery = {
 
 export type CronDeliveryPatch = Partial<CronDelivery>;
 
+/**
+ * Pre-check gate: a lightweight shell command that runs before the agent turn.
+ * If the command exits 0 and produces non-empty stdout, the job proceeds with
+ * stdout as context. If it exits non-zero or produces empty stdout, the job
+ * is skipped — saving tokens when there's nothing to do.
+ *
+ * Example: `preCheck: { command: "gh pr list --state open --json number | jq 'if length > 0 then . else empty end'" }`
+ * Only wakes the agent when there are open PRs.
+ */
+export type CronPreCheck = {
+  /** Shell command to execute. Runs in the agent workspace directory. */
+  command: string;
+  /** Timeout in seconds (default: 30). Killed + skipped on timeout. */
+  timeoutSeconds?: number;
+  /**
+   * What to do with stdout when the check passes:
+   * - "prepend" (default): prepend stdout to the agent message/system-event as context
+   * - "replace": use stdout as the entire message (replaces payload text/message)
+   * - "ignore": discard stdout, just use the gate result
+   */
+  outputMode?: "prepend" | "replace" | "ignore";
+};
+
 export type CronPayload =
   | { kind: "systemEvent"; text: string }
   | {
@@ -79,6 +102,9 @@ export type CronJob = {
   sessionTarget: CronSessionTarget;
   wakeMode: CronWakeMode;
   payload: CronPayload;
+  /** Optional pre-check gate. Runs a shell command before the agent turn;
+   *  skips the job (no tokens spent) if the command fails or returns empty. */
+  preCheck?: CronPreCheck;
   delivery?: CronDelivery;
   state: CronJobState;
 };
@@ -92,8 +118,13 @@ export type CronJobCreate = Omit<CronJob, "id" | "createdAtMs" | "updatedAtMs" |
   state?: Partial<CronJobState>;
 };
 
-export type CronJobPatch = Partial<Omit<CronJob, "id" | "createdAtMs" | "state" | "payload">> & {
+export type CronPreCheckPatch = Partial<CronPreCheck>;
+
+export type CronJobPatch = Partial<
+  Omit<CronJob, "id" | "createdAtMs" | "state" | "payload" | "preCheck">
+> & {
   payload?: CronPayloadPatch;
+  preCheck?: CronPreCheckPatch | null;
   delivery?: CronDeliveryPatch;
   state?: Partial<CronJobState>;
 };
