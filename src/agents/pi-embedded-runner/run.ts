@@ -2,7 +2,9 @@ import fs from "node:fs/promises";
 import type { ThinkLevel } from "../../auto-reply/thinking.js";
 import type { RunEmbeddedPiAgentParams } from "./run/params.js";
 import type { EmbeddedPiAgentMeta, EmbeddedPiRunResult } from "./types.js";
+import { getGlobalHookRunner } from "../../plugins/hook-runner-global.js";
 import { enqueueCommandInLane } from "../../process/command-queue.js";
+import { normalizeAgentId } from "../../routing/session-key.js";
 import { isMarkdownCapableMessageChannel } from "../../utils/message-channel.js";
 import { resolveOpenClawAgentDir } from "../agent-paths.js";
 import {
@@ -26,6 +28,7 @@ import {
   type ResolvedProviderAuth,
 } from "../model-auth.js";
 import { normalizeProviderId } from "../model-selection.js";
+import { resolveModelRefFromString } from "../model-selection.js";
 import { ensureOpenClawModelsJson } from "../models-config.js";
 import {
   formatBillingErrorMessage,
@@ -198,19 +201,73 @@ export async function runEmbeddedPiAgent(
       }
       const prevCwd = process.cwd();
 
-      const provider = (params.provider ?? DEFAULT_PROVIDER).trim() || DEFAULT_PROVIDER;
-      const modelId = (params.model ?? DEFAULT_MODEL).trim() || DEFAULT_MODEL;
+      let provider = (params.provider ?? DEFAULT_PROVIDER).trim() || DEFAULT_PROVIDER;
+      let modelId = (params.model ?? DEFAULT_MODEL).trim() || DEFAULT_MODEL;
       const agentDir = params.agentDir ?? resolveOpenClawAgentDir();
+
+      // Capture original model selection for fallback
+      const originalProvider = provider;
+      const originalModelId = modelId;
+
+      // Run before_agent_start hook early for model override.
+      // The hook also runs later in attempt.ts for systemPrompt/prependContext;
+      // we only extract the model field here so auth resolution uses the right provider.
+      // Skip hook override if user explicitly set an auth profile.
+      // NOTE: This doesn't catch user model selection via /model (tracked separately).
+      // A future enhancement could add model override source tracking to SessionEntry.
+      if (params.authProfileIdSource !== "user") {
+        const hookRunner = getGlobalHookRunner();
+        if (hookRunner?.hasHooks("before_agent_start")) {
+          try {
+            const hookResult = await hookRunner.runBeforeAgentStart(
+              { prompt: params.prompt, messages: undefined },
+              {
+                agentId: params.agentId ? normalizeAgentId(params.agentId) : undefined,
+                sessionKey: params.sessionKey,
+                sessionId: params.sessionId,
+                workspaceDir: resolvedWorkspace,
+                messageProvider: params.messageProvider ?? undefined,
+              },
+            );
+            if (hookResult?.model?.trim()) {
+              const ref = resolveModelRefFromString({
+                raw: hookResult.model.trim(),
+                defaultProvider: provider,
+              });
+              if (ref) {
+                provider = ref.ref.provider;
+                modelId = ref.ref.model;
+                log.info(
+                  `before_agent_start hook overrode model: ${originalProvider}/${originalModelId} → ${provider}/${modelId}`,
+                );
+              } else {
+                log.warn(
+                  `before_agent_start hook returned invalid model string: ${hookResult.model.trim()}; using original model ${originalProvider}/${originalModelId}`,
+                );
+              }
+            }
+          } catch (hookErr) {
+            log.warn(`before_agent_start model override hook failed: ${String(hookErr)}`);
+          }
+        }
+      }
       const fallbackConfigured =
         (params.config?.agents?.defaults?.model?.fallbacks?.length ?? 0) > 0;
       await ensureOpenClawModelsJson(params.config, agentDir);
 
-      const { model, error, authStorage, modelRegistry } = resolveModel(
-        provider,
-        modelId,
-        agentDir,
-        params.config,
-      );
+      let resolveResult = resolveModel(provider, modelId, agentDir, params.config);
+
+      // If hook-provided model doesn't resolve, fall back to original model
+      if (!resolveResult.model && (provider !== originalProvider || modelId !== originalModelId)) {
+        log.warn(
+          `Hook-provided model ${provider}/${modelId} could not be resolved (${resolveResult.error}); falling back to original model ${originalProvider}/${originalModelId}`,
+        );
+        provider = originalProvider;
+        modelId = originalModelId;
+        resolveResult = resolveModel(provider, modelId, agentDir, params.config);
+      }
+
+      const { model, error, authStorage, modelRegistry } = resolveResult;
       if (!model) {
         throw new Error(error ?? `Unknown model: ${provider}/${modelId}`);
       }
