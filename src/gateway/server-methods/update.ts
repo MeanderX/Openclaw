@@ -14,6 +14,18 @@ import { parseRestartRequestParams } from "./restart-request.js";
 import { assertValidParams } from "./validation.js";
 
 export const updateHandlers: GatewayRequestHandlers = {
+  restart: ({ params, respond }) => {
+    const delayMsRaw = (params as { delayMs?: unknown }).delayMs;
+    const delayMs =
+      typeof delayMsRaw === "number" && Number.isFinite(delayMsRaw)
+        ? Math.max(0, Math.floor(delayMsRaw))
+        : 500;
+    const restart = scheduleGatewaySigusr1Restart({
+      delayMs,
+      reason: "UI restart request",
+    });
+    respond(true, { ok: true, restart }, undefined);
+  },
   "update.run": async ({ params, respond }) => {
     if (!assertValidParams(params, validateUpdateRunParams, "update.run", respond)) {
       return;
