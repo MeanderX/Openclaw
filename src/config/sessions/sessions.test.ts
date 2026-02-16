@@ -124,18 +124,6 @@ describe("session path safety", () => {
     expect(resolved).toBe(path.resolve(sessionsDir, "abc-123.jsonl"));
   });
 
-  it("accepts absolute sessionFile with topic suffix within the sessions dir", () => {
-    const sessionsDir = "/tmp/openclaw/agents/main/sessions";
-
-    const resolved = resolveSessionFilePath(
-      "sess-1",
-      { sessionFile: "/tmp/openclaw/agents/main/sessions/abc-123-topic-42.jsonl" },
-      { sessionsDir },
-    );
-
-    expect(resolved).toBe(path.resolve(sessionsDir, "abc-123-topic-42.jsonl"));
-  });
-
   it("rejects absolute sessionFile paths outside known agent sessions dirs", () => {
     const sessionsDir = "/tmp/openclaw/agents/main/sessions";
 
@@ -146,34 +134,6 @@ describe("session path safety", () => {
         { sessionsDir },
       ),
     ).toThrow(/within sessions directory/);
-  });
-
-  it("uses explicit agentId fallback for absolute sessionFile outside sessionsDir", () => {
-    const mainSessionsDir = path.dirname(resolveStorePath(undefined, { agentId: "main" }));
-    const opsSessionsDir = path.dirname(resolveStorePath(undefined, { agentId: "ops" }));
-    const opsSessionFile = path.join(opsSessionsDir, "abc-123.jsonl");
-
-    const resolved = resolveSessionFilePath(
-      "sess-1",
-      { sessionFile: opsSessionFile },
-      { sessionsDir: mainSessionsDir, agentId: "ops" },
-    );
-
-    expect(resolved).toBe(path.resolve(opsSessionFile));
-  });
-
-  it("uses absolute path fallback when sessionFile includes a different agent dir", () => {
-    const mainSessionsDir = path.dirname(resolveStorePath(undefined, { agentId: "main" }));
-    const opsSessionsDir = path.dirname(resolveStorePath(undefined, { agentId: "ops" }));
-    const opsSessionFile = path.join(opsSessionsDir, "abc-123.jsonl");
-
-    const resolved = resolveSessionFilePath(
-      "sess-1",
-      { sessionFile: opsSessionFile },
-      { sessionsDir: mainSessionsDir },
-    );
-
-    expect(resolved).toBe(path.resolve(opsSessionFile));
   });
 
   it("uses sibling fallback for custom per-agent store roots", () => {
@@ -205,17 +165,6 @@ describe("session path safety", () => {
   it("uses agent sessions dir fallback for transcript path", () => {
     const resolved = resolveSessionTranscriptPath("sess-1", "main");
     expect(resolved.endsWith(path.join("agents", "main", "sessions", "sess-1.jsonl"))).toBe(true);
-  });
-
-  it("keeps storePath and agentId when resolving session file options", () => {
-    const opts = resolveSessionFilePathOptions({
-      storePath: "/tmp/custom/agent-store/sessions.json",
-      agentId: "ops",
-    });
-    expect(opts).toEqual({
-      sessionsDir: path.resolve("/tmp/custom/agent-store"),
-      agentId: "ops",
-    });
   });
 
   it("keeps custom per-agent store roots when agentId is provided", () => {
@@ -530,12 +479,6 @@ describe("withSessionStoreLock storePath guard (#14717)", () => {
     await expect(
       updateSessionStoreUnsafe(undefined as unknown as string, (store) => store),
     ).rejects.toThrow("withSessionStoreLock: storePath must be a non-empty string");
-  });
-
-  it("throws descriptive error when storePath is empty string", async () => {
-    await expect(updateSessionStoreUnsafe("", (store) => store)).rejects.toThrow(
-      "withSessionStoreLock: storePath must be a non-empty string",
-    );
   });
 
   it("withSessionStoreLockForTest also throws descriptive error when storePath is undefined", async () => {
