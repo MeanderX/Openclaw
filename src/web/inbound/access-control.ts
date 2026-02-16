@@ -148,7 +148,7 @@ export async function checkInboundAccessControl(params: {
           if (suppressPairingReply) {
             logVerbose(`Skipping pairing reply for historical DM from ${candidate}.`);
           } else {
-            const { code, created } = await upsertChannelPairingRequest({
+            const { created } = await upsertChannelPairingRequest({
               channel: "whatsapp",
               id: candidate,
               accountId: account.accountId,
