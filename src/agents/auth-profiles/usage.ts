@@ -26,6 +26,46 @@ export function isProfileInCooldown(store: AuthProfileStore, profileId: string):
 }
 
 /**
+ * Model-aware cooldown check. Profile-level cooldowns (billing, auth) block
+ * all models. Per-model cooldowns (rate_limit, timeout) only block the
+ * specific model that triggered them — other models on the same profile
+ * can still be tried.
+ */
+export function isProfileInCooldownForModel(
+  store: AuthProfileStore,
+  profileId: string,
+  modelId: string,
+): boolean {
+  const stats = store.usageStats?.[profileId];
+  if (!stats) {
+    return false;
+  }
+  const now = Date.now();
+  // Profile-level disabled (billing) always blocks.
+  if (
+    typeof stats.disabledUntil === "number" &&
+    stats.disabledUntil > 0 &&
+    now < stats.disabledUntil
+  ) {
+    return true;
+  }
+  // Profile-level cooldown (auth/unknown) blocks all models.
+  if (
+    typeof stats.cooldownUntil === "number" &&
+    stats.cooldownUntil > 0 &&
+    now < stats.cooldownUntil
+  ) {
+    return true;
+  }
+  // Per-model cooldown: only blocks the specific model.
+  const modelCooldown = stats.modelCooldowns?.[modelId];
+  if (typeof modelCooldown === "number" && modelCooldown > 0 && now < modelCooldown) {
+    return true;
+  }
+  return false;
+}
+
+/**
  * Mark a profile as successfully used. Resets error count and updates lastUsed.
  * Uses store lock to avoid overwriting concurrent usage updates.
  */
@@ -50,6 +90,7 @@ export async function markAuthProfileUsed(params: {
         disabledUntil: undefined,
         disabledReason: undefined,
         failureCounts: undefined,
+        modelCooldowns: undefined,
       };
       return true;
     },
@@ -71,6 +112,7 @@ export async function markAuthProfileUsed(params: {
     disabledUntil: undefined,
     disabledReason: undefined,
     failureCounts: undefined,
+    modelCooldowns: undefined,
   };
   saveAuthProfileStore(store, agentDir);
 }
@@ -162,6 +204,8 @@ function computeNextProfileUsageStats(params: {
   now: number;
   reason: AuthProfileFailureReason;
   cfgResolved: ResolvedAuthCooldownConfig;
+  /** When set, cooldown is scoped to this model instead of the whole profile. */
+  modelId?: string;
 }): ProfileUsageStats {
   const windowMs = params.cfgResolved.failureWindowMs;
   const windowExpired =
@@ -190,6 +234,17 @@ function computeNextProfileUsageStats(params: {
     });
     updatedStats.disabledUntil = params.now + backoffMs;
     updatedStats.disabledReason = "billing";
+  } else if (params.modelId && (params.reason === "rate_limit" || params.reason === "timeout")) {
+    // Per-model cooldown: short fixed duration, not exponential.
+    // By the time an error reaches OpenClaw, the provider SDK/transport
+    // layer has already exhausted its own retries. A brief 15s pause is
+    // enough for transient rate limits to clear — matching VS Code
+    // Copilot's ~10s strategy. Model fallback tries other models
+    // immediately while the rate-limited one cools off.
+    const MODEL_COOLDOWN_MS = 15_000;
+    const modelCooldowns = { ...updatedStats.modelCooldowns };
+    modelCooldowns[params.modelId] = params.now + MODEL_COOLDOWN_MS;
+    updatedStats.modelCooldowns = modelCooldowns;
   } else {
     const backoffMs = calculateAuthProfileCooldownMs(nextErrorCount);
     updatedStats.cooldownUntil = params.now + backoffMs;
@@ -208,8 +263,10 @@ export async function markAuthProfileFailure(params: {
   reason: AuthProfileFailureReason;
   cfg?: OpenClawConfig;
   agentDir?: string;
+  /** When set and reason is rate_limit/timeout, cooldown is scoped to this model. */
+  modelId?: string;
 }): Promise<void> {
-  const { store, profileId, reason, agentDir, cfg } = params;
+  const { store, profileId, reason, agentDir, cfg, modelId } = params;
   const updated = await updateAuthProfileStoreWithLock({
     agentDir,
     updater: (freshStore) => {
@@ -232,6 +289,7 @@ export async function markAuthProfileFailure(params: {
         now,
         reason,
         cfgResolved,
+        modelId,
       });
       return true;
     },
@@ -258,6 +316,7 @@ export async function markAuthProfileFailure(params: {
     now,
     reason,
     cfgResolved,
+    modelId,
   });
   saveAuthProfileStore(store, agentDir);
 }
