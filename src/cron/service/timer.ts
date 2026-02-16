@@ -21,7 +21,7 @@ const MAX_TIMER_DELAY_MS = 60_000;
  * on top of the per-provider / per-agent timeouts to prevent one stuck job
  * from wedging the entire cron lane.
  */
-const DEFAULT_JOB_TIMEOUT_MS = 10 * 60_000; // 10 minutes
+export const DEFAULT_JOB_TIMEOUT_MS = 10 * 60_000; // 10 minutes
 
 /**
  * Exponential backoff delays (in ms) indexed by consecutive error count.
