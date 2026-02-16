@@ -55,7 +55,15 @@ const loadPromise = (async () => {
     const agentDir = resolveOpenClawAgentDir();
     const authStorage = discoverAuthStorage(agentDir);
     const modelRegistry = discoverModels(authStorage, agentDir);
-    const models = modelRegistry.getAll() as ModelEntry[];
+    // Use getAvailable() to filter to only providers with configured auth.
+    // This prevents cross-provider model ID collisions where the same model ID
+    // exists under multiple providers with different contextWindow values
+    // (e.g. claude-sonnet-4-5 at 200k vs 1M). See #17586.
+    const models = (
+      typeof modelRegistry.getAvailable === "function"
+        ? modelRegistry.getAvailable()
+        : modelRegistry.getAll()
+    ) as ModelEntry[];
     for (const m of models) {
       if (!m?.id) {
         continue;
