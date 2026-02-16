@@ -902,7 +902,6 @@ export const registerTelegramHandlers = ({
             const requireMention = firstDefined(
               topicConfig?.requireMention,
               groupConfig?.requireMention,
-              telegramCfg.requireMention,
               opts.requireMention,
             );
             if (requireMention !== false) {
