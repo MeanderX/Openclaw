@@ -417,6 +417,8 @@ export function createHooksRequestHandler(
             thinking: mapped.action.thinking,
             timeoutSeconds: mapped.action.timeoutSeconds,
             allowUnsafeExternalContent: mapped.action.allowUnsafeExternalContent,
+            responseUrl: mapped.action.responseUrl,
+            responseSecret: mapped.action.responseSecret,
           });
           sendJson(res, 202, { ok: true, runId });
           return true;

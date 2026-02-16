@@ -21,6 +21,8 @@ export type HookMappingResolved = {
   model?: string;
   thinking?: string;
   timeoutSeconds?: number;
+  responseUrl?: string;
+  responseSecret?: string;
   transform?: HookMappingTransformResolved;
 };
 
@@ -56,6 +58,8 @@ export type HookAction =
       model?: string;
       thinking?: string;
       timeoutSeconds?: number;
+      responseUrl?: string;
+      responseSecret?: string;
     };
 
 export type HookMappingResult =
@@ -216,6 +220,8 @@ function normalizeHookMapping(
     model: mapping.model,
     thinking: mapping.thinking,
     timeoutSeconds: mapping.timeoutSeconds,
+    responseUrl: mapping.responseUrl,
+    responseSecret: mapping.responseSecret,
     transform,
   };
 }
@@ -267,6 +273,8 @@ function buildActionFromMapping(
       model: renderOptional(mapping.model, ctx),
       thinking: renderOptional(mapping.thinking, ctx),
       timeoutSeconds: mapping.timeoutSeconds,
+      responseUrl: mapping.responseUrl,
+      responseSecret: mapping.responseSecret,
     },
   };
 }
@@ -308,6 +316,8 @@ function mergeAction(
     model: override.model ?? baseAgent?.model,
     thinking: override.thinking ?? baseAgent?.thinking,
     timeoutSeconds: override.timeoutSeconds ?? baseAgent?.timeoutSeconds,
+    responseUrl: baseAgent?.responseUrl,
+    responseSecret: baseAgent?.responseSecret,
   });
 }
 
