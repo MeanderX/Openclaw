@@ -13,6 +13,7 @@ Docs: https://docs.openclaw.ai
 - Slack/Discord/Telegram: add per-channel ack reaction overrides (account/channel-level) to support platform-specific emoji formats. (#17092) Thanks @zerone0x.
 - Cron/Gateway: add finished-run webhook delivery toggle (`notify`) and dedicated webhook auth token support (`cron.webhookToken`) for outbound cron webhook posts. (#14535) Thanks @advaitpaliwal.
 - Channels: deduplicate probe/token resolution base types across core + extensions while preserving per-channel error typing. (#16986) Thanks @iyoda and @thewilloftheshadow.
+- Onboarding/Providers/CLI/Docs: add StepFun as a first-class onboarding provider with default model `stepfun/step-3.5-flash`, wire StepFun auth choices and model status through interactive/non-interactive onboarding and CLI flows, document the provider end-to-end, and add optional `--stepfun-endpoint <global|cn>` preset support (default `global`) that preserves existing `models.providers.stepfun.baseUrl` on reruns unless explicitly overridden. (#10857) Thanks @hengm3467.
 
 ### Fixes
 
