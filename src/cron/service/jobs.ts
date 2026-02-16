@@ -9,6 +9,7 @@ import type {
   CronPayloadPatch,
 } from "../types.js";
 import type { CronServiceState } from "./state.js";
+import { t } from "../../i18n/index.js";
 import { parseAbsoluteTimeMs } from "../parse.js";
 import { computeNextRunAtMs } from "../schedule.js";
 import {
@@ -33,16 +34,18 @@ function resolveEveryAnchorMs(params: {
 
 export function assertSupportedJobSpec(job: Pick<CronJob, "sessionTarget" | "payload">) {
   if (job.sessionTarget === "main" && job.payload.kind !== "systemEvent") {
-    throw new Error('main cron jobs require payload.kind="systemEvent"');
+    throw new Error(t("cron.main_jobs_require_system_event"));
   }
   if (job.sessionTarget === "isolated" && job.payload.kind !== "agentTurn") {
-    throw new Error('isolated cron jobs require payload.kind="agentTurn"');
+    throw new Error(t("cron.isolated_jobs_require_agent_turn"));
   }
 }
 
 function assertDeliverySupport(job: Pick<CronJob, "sessionTarget" | "delivery">) {
   if (job.delivery && job.sessionTarget !== "isolated") {
-    throw new Error('cron delivery config is only supported for sessionTarget="isolated"');
+    throw new Error(
+      'cron delivery config is only supported for sessionTarget=t("cron.delivery_config_isolated_only")',
+    );
   }
 }
 
@@ -424,13 +427,15 @@ function buildLegacyDeliveryPatch(
 function buildPayloadFromPatch(patch: CronPayloadPatch): CronPayload {
   if (patch.kind === "systemEvent") {
     if (typeof patch.text !== "string" || patch.text.length === 0) {
-      throw new Error('cron.update payload.kind="systemEvent" requires text');
+      throw new Error(
+        'cron.update payload.kind=t("cron.main_jobs_require_system_event") requires text',
+      );
     }
     return { kind: "systemEvent", text: patch.text };
   }
 
   if (typeof patch.message !== "string" || patch.message.length === 0) {
-    throw new Error('cron.update payload.kind="agentTurn" requires message');
+    throw new Error("cron.update payload.kind=agentTurn requires message");
   }
 
   return {

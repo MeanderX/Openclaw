@@ -1,10 +1,12 @@
+import { t } from "../../i18n/index.js";
+
 export function parseConfigValue(raw: string): {
   value?: unknown;
   error?: string;
 } {
   const trimmed = raw.trim();
   if (!trimmed) {
-    return { error: "Missing value." };
+    return { error: t("auto_reply.config.missing_value") };
   }
 
   if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
