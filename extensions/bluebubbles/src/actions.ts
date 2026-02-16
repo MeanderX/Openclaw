@@ -73,9 +73,9 @@ function readBooleanParam(params: Record<string, unknown>, key: string): boolean
 const SUPPORTED_ACTIONS = new Set<ChannelMessageActionName>(BLUEBUBBLES_ACTION_NAMES);
 const PRIVATE_API_ACTIONS = new Set<ChannelMessageActionName>([
   "react",
+  "reply",
   "edit",
   "unsend",
-  "reply",
   "sendWithEffect",
   "renameGroup",
   "setGroupIcon",
@@ -280,8 +280,11 @@ export const bluebubblesMessageActions: ChannelMessageActionAdapter = {
     }
 
     // Handle reply action
+    // Note: do NOT assertPrivateApiEnabled() here — sendMessageBlueBubbles
+    // gracefully downgrades to a plain send when Private API is unavailable,
+    // stripping reply threading fields. This is preferable to silently
+    // dropping the message entirely (#16429).
     if (action === "reply") {
-      assertPrivateApiEnabled();
       const rawMessageId = readStringParam(params, "messageId");
       const text = readMessageText(params);
       const to = readStringParam(params, "to") ?? readStringParam(params, "target");
