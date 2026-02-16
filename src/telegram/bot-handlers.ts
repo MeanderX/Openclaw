@@ -899,12 +899,13 @@ export const registerTelegramHandlers = ({
           // was not mentioned — otherwise every agent in the group spams the same
           // "File too large" message for files they were never asked to process.
           if (isGroup) {
-            const requireMention = firstDefined(
+            const fileSizeRequireMention = firstDefined(
               topicConfig?.requireMention,
               groupConfig?.requireMention,
+              telegramCfg.requireMention,
               opts.requireMention,
             );
-            if (requireMention !== false) {
+            if (fileSizeRequireMention !== false) {
               const botUser = ctx.me?.username;
               const mentioned = botUser && hasBotMention(msg, botUser.toLowerCase());
               if (!mentioned) {
